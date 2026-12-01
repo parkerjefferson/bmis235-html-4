@@ -1,0 +1,174 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practice drill</title><style>
+:root{--paper:#f5f8f3;--card:#fff;--ink:#17261e;--mute:#55655b;--line:#c9d6cc;--green:#17663f;--soft:#e0efe5;--red:#a3291f;--redsoft:#fbe6e3;--todo:#fff3c4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header,footer{max-width:960px;margin:0 auto;padding:24px 16px}
+header{display:flex;gap:8px 20px;flex-wrap:wrap;padding-bottom:0}
+a{color:var(--green)}
+h1{font:700 2.1rem/1.15 Georgia,serif;margin:.2em 0 .4em}
+h2{font:700 1.4rem/1.2 Georgia,serif;margin:0 0 .5em}
+h3{margin:0 0 .3em}
+section,.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}
+.todo{background:var(--todo);padding:2px 6px;border-radius:4px}
+dt{font-weight:700;margin-top:.8em}dd{margin:.2em 0 0}
+table{border-collapse:collapse;width:100%;max-width:460px;font-variant-numeric:tabular-nums;margin:.6em 0}
+td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+tr.total td{font-weight:700;border-top:2px solid var(--ink)}
+button,select,input[type=text]{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid var(--green);background:#fff;color:var(--ink);max-width:100%}
+button{cursor:pointer;color:var(--green);font-weight:600}
+button.main{background:var(--green);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.msg{padding:12px;border-radius:6px;margin:12px 0;white-space:pre-line}
+.ok{background:var(--soft);border-left:5px solid var(--green)}
+.no{background:var(--redsoft);border-left:5px solid var(--red)}
+.mute{color:var(--mute);font-size:.93rem}
+label.sl{display:block;margin:0 0 14px}
+label.sl b{float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--green)}
+svg{width:100%;height:auto;display:block}
+.item{display:grid;grid-template-columns:1fr auto 130px;gap:6px 12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);max-width:640px}
+.item b{font-variant-numeric:tabular-nums}
+.item select{padding:6px}
+@media(max-width:480px){.item{grid-template-columns:1fr auto}.item select{grid-column:1/-1}}
+</style></head><body>
+<header><a href="index.html">Home</a><b>Practice drill</b><a href="chart.html">Break-even chart</a><a href="story.html">Coffee cart story</a></header>
+<main><h1>Practice drill</h1><p>New numbers every time. Try it on paper first, then check.</p>
+<div class="row"><label for="type">Problem type</label><select id="type"><option value="any">Mixed</option></select></div>
+<section><h2 id="title"></h2><div id="q"></div><div id="form" class="row"></div>
+<div class="row"><button id="hint">Hint</button><button id="show">Show steps</button><button id="next" class="main">New problem</button></div><div id="msg" aria-live="polite"></div>
+<div id="why" hidden><p><b>What went wrong?</b></p><div class="row" id="whys"></div></div></section>
+<section><h2>Your results</h2><p class="mute">First tries only, saved in this browser.</p><div id="stats"></div><button id="reset">Clear results</button></section></main>
+<script>
+// Shared accounting math and problem generator.
+const CVP = {
+  cm: (s, v) => s - v,
+  ratio: (s, v) => (s - v) / s,
+  beUnits: (f, p, v) => f / (p - v),
+  beDollars: (f, r) => f / r,
+  noi: (s, v, f) => s - v - f
+};
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', {maximumFractionDigits: 2});
+const pct = r => +(r * 100).toFixed(2) + '%';
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+function parseAnswer(text, kind) {
+  let t = text.trim(), neg = /^\(.*\)$/.test(t);
+  const hadPct = t.includes('%');
+  t = t.replace(/[$,%()\s]/g, '');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+  let n = Number(t);
+  if (neg) n = -n;
+  // Ratios may be typed as 35%, 35 or 0.35
+  if (kind === 'ratio' && (hadPct || Math.abs(n) > 1)) n /= 100;
+  return n;
+}
+const matches = (n, target, kind) => Math.abs(n - target) <= (kind === 'ratio' ? 0.0005 : 0.5);
+
+function statement(d, showCM) {
+  let rows = [[`Sales (${d.units.toLocaleString()} units)`, d.sales], ['Variable expenses', d.variable]];
+  if (showCM) rows.push(['Contribution margin', d.cm]);
+  rows.push(['Fixed expenses', d.fixed]);
+  if (showCM) rows.push(['Net operating income', d.noi]);
+  return '<table>' + rows.map(r => `<tr><td>${r[0]}</td><td>${money(r[1])}</td></tr>`).join('') + '</table>';
+}
+function company() {
+  const price = 20 * int(1, 6), r = pick([4, 5, 6, 7, 8, 9, 11, 12, 13]) / 20, unitCM = Math.round(price * r), unitVar = price - unitCM;
+  const be = 100 * int(8, 40);
+  let units = be + 100 * pick([-5, -3, -2, 2, 3, 5, 8]);
+  const d = {price, unitCM, unitVar, units, be, r: unitCM / price, fixed: be * unitCM};
+  d.sales = units * price; d.variable = units * unitVar; d.cm = d.sales - d.variable; d.noi = d.cm - d.fixed;
+  return d;
+}
+const SETUPS = ['Sales − variable expenses', 'Sales − fixed expenses', 'Sales − all expenses', 'Sales − manufacturing costs'];
+const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const TYPES = {
+  setup: {name: 'CM setup', make() {
+    const units = 100 * int(5, 30), price = 20 * int(2, 6), sales = units * price;
+    const part = (lo, hi) => Math.round(price * int(lo, hi) / 100) * units;
+    const V = [['Direct materials', part(8, 18)], ['Direct labor', part(8, 16)], ['Variable manufacturing overhead', part(4, 10)], ['Sales commissions (5% of sales)', sales * .05]];
+    if (Math.random() < .5) V.push(['Shipping (per unit sold)', part(3, 6)]);
+    const F = shuffle(['Factory rent', 'Administrative salaries', 'Flat monthly advertising contract', 'Straight-line depreciation', 'Insurance']).slice(0, 2).map(n => [n, 500 * int(4, 24)]);
+    F.push(['Fixed manufacturing overhead', 500 * int(4, 24)]);
+    const sum = a => a.reduce((t, x) => t + x[1], 0), v = sum(V), f = sum(F), mfg = sum(V.slice(0, 3)), a = sales - v;
+    const items = shuffle([['Sales', sales, 'Sales'], ...V.map(x => [...x, 'Variable']), ...F.map(x => [...x, 'Fixed'])]);
+    return {kind: 'setup', stage: 1, items, answer: a,
+      html: `<p>A company made and sold <b>${units.toLocaleString()} units</b>. Amounts are totals for the period. Assume direct labor is a variable cost.</p>`,
+      hint: 'Ask of each cost: if the company sold one more unit, would the total go up? If so, it is variable, whether it is a manufacturing or a selling cost.',
+      work: `Variable: ${V.map(x => `${x[0]} ${money(x[1])}`).join(', ')}\nTotal variable: ${money(v)}\nFixed (left out): ${F.map(x => x[0]).join(', ')}\nCM: ${money(sales)} − ${money(v)} = ${money(a)}`,
+      wrong: [[a - f, 'That is net operating income. Leave fixed expenses out.'], [sales - mfg, 'You left out variable selling costs. Commissions and shipping change with sales too.'], [sales - f, 'You subtracted fixed expenses instead of variable expenses.'], [v, 'That is total variable expenses. Subtract it from sales.']].filter(w => !matches(w[0], a, 'money'))};
+  }},
+  cm: {name: 'Contribution margin', make() { const d = company(); return {
+    kind: 'money', html: statement(d) + '<p>What is the total contribution margin?</p>', answer: d.cm,
+    hint: 'Contribution margin is what is left of sales after variable expenses only.',
+    work: `Sales ${money(d.sales)} − variable ${money(d.variable)} = ${money(d.cm)}`,
+    wrong: [[d.noi, 'That is net operating income. You also took out fixed expenses.'], [d.sales - d.fixed, 'You subtracted fixed expenses instead of variable expenses.']]}; }},
+  ratio: {name: 'CM ratio', make() { const d = company(); return {
+    kind: 'ratio', html: statement(d) + '<p>What is the contribution margin ratio?</p>', answer: d.r,
+    hint: 'Find contribution margin first, then divide it by sales.',
+    work: `CM: ${money(d.sales)} − ${money(d.variable)} = ${money(d.cm)}\nRatio: ${money(d.cm)} ÷ ${money(d.sales)} = ${pct(d.r)}`,
+    wrong: [[1 - d.r, 'That is the variable expense ratio. Use contribution margin on top.'], [d.noi / d.sales, 'You used net operating income. Use contribution margin, before fixed expenses.']]}; }},
+  units: {name: 'Break-even in units', make() { const d = company(); return {
+    kind: 'units', html: `<p>Each unit sells for <b>${money(d.price)}</b> and has variable expenses of <b>${money(d.unitVar)}</b>. Total fixed expenses are <b>${money(d.fixed)}</b>.</p><p>How many units must be sold to break even?</p>`, answer: d.be,
+    hint: 'How much does one unit contribute toward fixed expenses?',
+    work: `CM per unit: ${money(d.price)} − ${money(d.unitVar)} = ${money(d.unitCM)}\nUnits: ${money(d.fixed)} ÷ ${money(d.unitCM)} = ${d.be.toLocaleString()}`,
+    wrong: [[d.be * d.price, 'That is break-even in dollars. The question asks for units.'], [d.fixed / d.price, 'You divided by the full price. Only the contribution margin per unit is available to cover fixed expenses.'], [d.fixed / d.unitVar, 'You divided by variable expense per unit. Divide by contribution margin per unit.']]}; }},
+  dollars: {name: 'Break-even in dollars', make() { const d = company(), a = d.be * d.price; return {
+    kind: 'money', html: statement(d, true) + '<p>What is the break-even point in dollar sales?</p>', answer: a,
+    hint: 'Break-even dollars = fixed expenses ÷ CM ratio.',
+    work: `CM ratio: ${money(d.cm)} ÷ ${money(d.sales)} = ${pct(d.r)}\nBreak-even: ${money(d.fixed)} ÷ ${pct(d.r)} = ${money(a)}`,
+    wrong: [[d.be, 'That is break-even in units. The question asks for dollars.'], [d.fixed / (1 - d.r), 'You divided by the variable expense ratio. Use the CM ratio.'], [d.fixed * d.r, 'You multiplied by the CM ratio. Divide by it.'], [d.fixed, 'Sales must cover variable expenses too, so break-even sales is more than fixed expenses.']]}; }},
+  mix: {name: 'Sales mix', make() {
+    const T = pick([50000, 100000, 200000]), w = pick([2, 4, 6, 8]) / 10;
+    let a = int(4, 15), b; do b = int(4, 15); while (b === a);
+    const sA = Math.round(T * w), sB = T - sA, cA = Math.round(sA * a / 20), cB = Math.round(sB * b / 20);
+    const r = (cA + cB) / T, be = T * pick([.6, .7, .8, .9]), fixed = Math.round(be * r);
+    const low = a < b ? 'A' : 'B', ask = pick(['be', 'shift']);
+    const html = `<table><tr><th></th><th>Product A</th><th>Product B</th></tr><tr><td>Sales</td><td>${money(sA)}</td><td>${money(sB)}</td></tr><tr><td>Variable expenses</td><td>${money(sA - cA)}</td><td>${money(sB - cB)}</td></tr></table><p>Company fixed expenses: <b>${money(fixed)}</b></p>`;
+    const ratios = `A: ${money(cA)} ÷ ${money(sA)} = ${pct(a / 20)}\nB: ${money(cB)} ÷ ${money(sB)} = ${pct(b / 20)}`;
+    if (ask === 'shift') { const to = pick(['A', 'B']), ans = to === low ? 'Increase' : 'Decrease'; return {
+      kind: 'choice', choices: ['Increase', 'Decrease', 'No change'], answer: ans, wrong: [],
+      html: html + `<p>Sales shift toward Product ${to} while total dollar sales stay the same. What happens to the overall break-even point?</p>`,
+      hint: 'Compare the two CM ratios, not the two contribution margins.',
+      work: `${ratios}\nProduct ${to} has the ${to === low ? 'lower' : 'higher'} CM ratio, so the overall ratio ${to === low ? 'falls' : 'rises'} and break-even will ${ans.toLowerCase()}.`}; }
+    return {kind: 'money', answer: be, html: html + '<p>At this sales mix, what is the overall break-even point in dollar sales?</p>',
+      hint: 'Add both contribution margins and divide by total sales.',
+      work: `Total CM: ${money(cA)} + ${money(cB)} = ${money(cA + cB)}\nOverall ratio: ${money(cA + cB)} ÷ ${money(T)} = ${pct(r)}\nBreak-even: ${money(fixed)} ÷ ${pct(r)} = ${money(be)}`,
+      wrong: [[fixed / ((a + b) / 40), 'You averaged the two ratios equally. Weight them by sales: total CM ÷ total sales.'], [fixed / (1 - r), 'You used the variable expense ratio. Use the CM ratio.'], [fixed * r, 'You multiplied by the ratio. Divide by it.']]};
+  }}
+};
+if (typeof module !== 'undefined') module.exports = {CVP, TYPES, parseAnswer, matches, company};
+</script><script>
+const $=i=>document.getElementById(i),WHY=['Setup','Picked wrong numbers','Math slip'];
+let P,key,tried,S={by:{},why:{}};
+try{const x=JSON.parse(localStorage.getItem('cvp'));if(x&&x.by&&x.why)S=x}catch(e){}
+for(const k in TYPES)$('type').add(new Option(TYPES[k].name,k));
+function save(){try{localStorage.setItem('cvp',JSON.stringify(S))}catch(e){}draw()}
+function draw(){$('stats').innerHTML='<table><tr><th>Type</th><th>Right</th><th>Tried</th></tr>'+Object.keys(TYPES).map(k=>{const r=S.by[k]||[0,0];return`<tr><td>${TYPES[k].name}</td><td>${r[0]}</td><td>${r[1]}</td></tr>`}).join('')+'</table><p>Misses: '+WHY.map(w=>w+' '+(S.why[w]||0)).join(' · ')+'</p>'}
+function say(t,ok){$('msg').innerHTML='';const d=document.createElement('div');d.className='msg '+(ok?'ok':'no');d.textContent=t;$('msg').append(d)}
+function record(ok){if(tried)return;tried=true;const r=S.by[key]||(S.by[key]=[0,0]);r[1]++;if(ok)r[0]++;else $('why').hidden=false;save()}
+function next(){key=$('type').value==='any'?pick(Object.keys(TYPES)):$('type').value;P=TYPES[key].make();tried=false;$('title').textContent=TYPES[key].name;$('q').innerHTML=P.html;$('msg').innerHTML='';$('why').hidden=true;
+$('form').className=P.kind==='setup'?'':'row';if(P.kind==='setup')return drawSetup();
+$('form').innerHTML=P.kind==='choice'?P.choices.map(c=>`<button type="button" data-c="${c}">${c}</button>`).join(''):'<label for="a">Answer</label><input id="a" type="text" inputmode="text" autocomplete="off"><button type="button" class="main" data-check="1">Check</button>'}
+$('form').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='a')submitAnswer()};
+$('form').onclick=e=>{if(e.target.dataset.check)return submitAnswer();const c=e.target.dataset.c;if(!c)return;const ok=c===P.answer;record(ok);say(ok?'Correct.\n'+P.work:'Not that one. Compare the CM ratios and try again.',ok)};
+// CM setup: sort every amount and pick the setup, then calculate.
+function drawSetup(){const opt=a=>'<option value="">Choose…</option>'+a.map(x=>`<option>${x}</option>`).join('');
+$('form').innerHTML='<p><b>1. Sort each amount</b></p>'+P.items.map((x,n)=>`<div class="item"><label for="i${n}">${x[0]}</label><b>${money(x[1])}</b><select id="i${n}">${opt(['Sales','Variable','Fixed'])}</select></div>`).join('')+`<p><label for="su"><b>2. Choose the contribution margin setup</b></label></p><select id="su">${opt(SETUPS)}</select><div class="row"><button type="button" class="main" data-check="1">Check setup</button></div>`}
+function checkSetup(){const got=P.items.map((x,n)=>$('i'+n).value),su=$('su').value;if(!su||got.includes(''))return say('Fill in every box first.');
+const bad=P.items.filter((x,n)=>got[n]!==x[2]).map(x=>x[0]),okS=su===SETUPS[0];
+if(bad.length||!okS){record(false);return say([bad.length?'Look again at: '+bad.join(', ')+'.':'',okS?'':'That setup does not give contribution margin. Which expenses should be taken out of sales?'].filter(Boolean).join('\n'))}
+P.stage=2;$('form').querySelectorAll('select').forEach(x=>x.disabled=true);$('form').querySelector('[data-check]').parentNode.outerHTML='<div class="row"><label for="a"><b>3. Contribution margin</b></label><input id="a" type="text" autocomplete="off"><button type="button" class="main" data-check="1">Check</button></div>';say('Your setup is right. Now calculate it.',true)}
+function submitAnswer(){if(P.kind==='choice')return;if(P.kind==='setup'&&P.stage===1)return checkSetup();const n=parseAnswer($('a').value,P.kind);if(isNaN(n))return say('Type a number, such as 1,200 or 35%.');const ok=matches(n,P.answer,P.kind);record(ok);if(ok)return say('Correct.\n'+P.work,true);const w=P.wrong.find(x=>matches(n,x[0],P.kind));say(w?w[1]:'Not quite. Check each step, or use the hint.')};
+$('hint').onclick=()=>say(P.hint,true);
+$('show').onclick=()=>{record(false);say(P.work,true)};
+$('next').onclick=next;$('type').onchange=next;
+$('whys').innerHTML=WHY.map(w=>`<button data-w="${w}">${w}</button>`).join('');
+$('whys').onclick=e=>{const w=e.target.dataset.w;if(!w)return;S.why[w]=(S.why[w]||0)+1;$('why').hidden=true;save()};
+$('reset').onclick=()=>{S={by:{},why:{}};save()};
+draw();next();
+</script></body></html>

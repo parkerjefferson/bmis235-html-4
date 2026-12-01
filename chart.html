@@ -1,0 +1,142 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Break-even chart</title><style>
+:root{--paper:#f5f8f3;--card:#fff;--ink:#17261e;--mute:#55655b;--line:#c9d6cc;--green:#17663f;--soft:#e0efe5;--red:#a3291f;--redsoft:#fbe6e3;--todo:#fff3c4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header,footer{max-width:960px;margin:0 auto;padding:24px 16px}
+header{display:flex;gap:8px 20px;flex-wrap:wrap;padding-bottom:0}
+a{color:var(--green)}
+h1{font:700 2.1rem/1.15 Georgia,serif;margin:.2em 0 .4em}
+h2{font:700 1.4rem/1.2 Georgia,serif;margin:0 0 .5em}
+h3{margin:0 0 .3em}
+section,.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}
+.todo{background:var(--todo);padding:2px 6px;border-radius:4px}
+dt{font-weight:700;margin-top:.8em}dd{margin:.2em 0 0}
+table{border-collapse:collapse;width:100%;max-width:460px;font-variant-numeric:tabular-nums;margin:.6em 0}
+td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+tr.total td{font-weight:700;border-top:2px solid var(--ink)}
+button,select,input[type=text]{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid var(--green);background:#fff;color:var(--ink);max-width:100%}
+button{cursor:pointer;color:var(--green);font-weight:600}
+button.main{background:var(--green);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.msg{padding:12px;border-radius:6px;margin:12px 0;white-space:pre-line}
+.ok{background:var(--soft);border-left:5px solid var(--green)}
+.no{background:var(--redsoft);border-left:5px solid var(--red)}
+.mute{color:var(--mute);font-size:.93rem}
+label.sl{display:block;margin:0 0 14px}
+label.sl b{float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--green)}
+svg{width:100%;height:auto;display:block}
+</style></head><body>
+<header><a href="index.html">Home</a><a href="practice.html">Practice drill</a><b>Break-even chart</b><a href="story.html">Coffee cart story</a></header>
+<main><h1>Break-even chart</h1><p>Predict first, then move a slider and see whether you were right.</p>
+<section><h2>Predict</h2><p id="pq"></p><div class="row" id="pb"><button>Up</button><button>Down</button><button>No change</button></div><div id="pm" aria-live="polite"></div><button id="pn">New prediction</button></section>
+<section><svg id="svg" viewBox="0 0 640 360" role="img" aria-label="Sales and total expense lines crossing at break-even"></svg><p id="be" aria-live="polite"></p></section>
+<div class="grid"><section id="sl"><h2>Change the numbers</h2></section><section><h2>Income statement</h2><div id="is"></div></section></div>
+<section><h2>Sales mix</h2><p>Product A keeps 60% of each sales dollar; Product B keeps 30%. Total sales are $100,000 and fixed expenses are $36,000.</p><label class="sl">Share of sales from Product A <b id="mv"></b><input id="mix" type="range" min="0" max="100" step="5" value="50"></label><p id="mo"></p></section></main>
+<script>
+// Shared accounting math and problem generator.
+const CVP = {
+  cm: (s, v) => s - v,
+  ratio: (s, v) => (s - v) / s,
+  beUnits: (f, p, v) => f / (p - v),
+  beDollars: (f, r) => f / r,
+  noi: (s, v, f) => s - v - f
+};
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', {maximumFractionDigits: 2});
+const pct = r => +(r * 100).toFixed(2) + '%';
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+function parseAnswer(text, kind) {
+  let t = text.trim(), neg = /^\(.*\)$/.test(t);
+  const hadPct = t.includes('%');
+  t = t.replace(/[$,%()\s]/g, '');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+  let n = Number(t);
+  if (neg) n = -n;
+  // Ratios may be typed as 35%, 35 or 0.35
+  if (kind === 'ratio' && (hadPct || Math.abs(n) > 1)) n /= 100;
+  return n;
+}
+const matches = (n, target, kind) => Math.abs(n - target) <= (kind === 'ratio' ? 0.0005 : 0.5);
+
+function statement(d, showCM) {
+  let rows = [[`Sales (${d.units.toLocaleString()} units)`, d.sales], ['Variable expenses', d.variable]];
+  if (showCM) rows.push(['Contribution margin', d.cm]);
+  rows.push(['Fixed expenses', d.fixed]);
+  if (showCM) rows.push(['Net operating income', d.noi]);
+  return '<table>' + rows.map(r => `<tr><td>${r[0]}</td><td>${money(r[1])}</td></tr>`).join('') + '</table>';
+}
+function company() {
+  const price = 20 * int(1, 6), r = pick([4, 5, 6, 7, 8, 9, 11, 12, 13]) / 20, unitCM = Math.round(price * r), unitVar = price - unitCM;
+  const be = 100 * int(8, 40);
+  let units = be + 100 * pick([-5, -3, -2, 2, 3, 5, 8]);
+  const d = {price, unitCM, unitVar, units, be, r: unitCM / price, fixed: be * unitCM};
+  d.sales = units * price; d.variable = units * unitVar; d.cm = d.sales - d.variable; d.noi = d.cm - d.fixed;
+  return d;
+}
+const TYPES = {
+  cm: {name: 'Contribution margin', make() { const d = company(); return {
+    kind: 'money', html: statement(d) + '<p>What is the total contribution margin?</p>', answer: d.cm,
+    hint: 'Contribution margin is what is left of sales after variable expenses only.',
+    work: `Sales ${money(d.sales)} − variable ${money(d.variable)} = ${money(d.cm)}`,
+    wrong: [[d.noi, 'That is net operating income. You also took out fixed expenses.'], [d.sales - d.fixed, 'You subtracted fixed expenses instead of variable expenses.']]}; }},
+  ratio: {name: 'CM ratio', make() { const d = company(); return {
+    kind: 'ratio', html: statement(d) + '<p>What is the contribution margin ratio?</p>', answer: d.r,
+    hint: 'Find contribution margin first, then divide it by sales.',
+    work: `CM: ${money(d.sales)} − ${money(d.variable)} = ${money(d.cm)}\nRatio: ${money(d.cm)} ÷ ${money(d.sales)} = ${pct(d.r)}`,
+    wrong: [[1 - d.r, 'That is the variable expense ratio. Use contribution margin on top.'], [d.noi / d.sales, 'You used net operating income. Use contribution margin, before fixed expenses.']]}; }},
+  units: {name: 'Break-even in units', make() { const d = company(); return {
+    kind: 'units', html: `<p>Each unit sells for <b>${money(d.price)}</b> and has variable expenses of <b>${money(d.unitVar)}</b>. Total fixed expenses are <b>${money(d.fixed)}</b>.</p><p>How many units must be sold to break even?</p>`, answer: d.be,
+    hint: 'How much does one unit contribute toward fixed expenses?',
+    work: `CM per unit: ${money(d.price)} − ${money(d.unitVar)} = ${money(d.unitCM)}\nUnits: ${money(d.fixed)} ÷ ${money(d.unitCM)} = ${d.be.toLocaleString()}`,
+    wrong: [[d.be * d.price, 'That is break-even in dollars. The question asks for units.'], [d.fixed / d.price, 'You divided by the full price. Only the contribution margin per unit is available to cover fixed expenses.'], [d.fixed / d.unitVar, 'You divided by variable expense per unit. Divide by contribution margin per unit.']]}; }},
+  dollars: {name: 'Break-even in dollars', make() { const d = company(), a = d.be * d.price; return {
+    kind: 'money', html: statement(d, true) + '<p>What is the break-even point in dollar sales?</p>', answer: a,
+    hint: 'Break-even dollars = fixed expenses ÷ CM ratio.',
+    work: `CM ratio: ${money(d.cm)} ÷ ${money(d.sales)} = ${pct(d.r)}\nBreak-even: ${money(d.fixed)} ÷ ${pct(d.r)} = ${money(a)}`,
+    wrong: [[d.be, 'That is break-even in units. The question asks for dollars.'], [d.fixed / (1 - d.r), 'You divided by the variable expense ratio. Use the CM ratio.'], [d.fixed * d.r, 'You multiplied by the CM ratio. Divide by it.'], [d.fixed, 'Sales must cover variable expenses too, so break-even sales is more than fixed expenses.']]}; }},
+  mix: {name: 'Sales mix', make() {
+    const T = pick([50000, 100000, 200000]), w = pick([2, 4, 6, 8]) / 10;
+    let a = int(4, 15), b; do b = int(4, 15); while (b === a);
+    const sA = Math.round(T * w), sB = T - sA, cA = Math.round(sA * a / 20), cB = Math.round(sB * b / 20);
+    const r = (cA + cB) / T, be = T * pick([.6, .7, .8, .9]), fixed = Math.round(be * r);
+    const low = a < b ? 'A' : 'B', ask = pick(['be', 'shift']);
+    const html = `<table><tr><th></th><th>Product A</th><th>Product B</th></tr><tr><td>Sales</td><td>${money(sA)}</td><td>${money(sB)}</td></tr><tr><td>Variable expenses</td><td>${money(sA - cA)}</td><td>${money(sB - cB)}</td></tr></table><p>Company fixed expenses: <b>${money(fixed)}</b></p>`;
+    const ratios = `A: ${money(cA)} ÷ ${money(sA)} = ${pct(a / 20)}\nB: ${money(cB)} ÷ ${money(sB)} = ${pct(b / 20)}`;
+    if (ask === 'shift') { const to = pick(['A', 'B']), ans = to === low ? 'Increase' : 'Decrease'; return {
+      kind: 'choice', choices: ['Increase', 'Decrease', 'No change'], answer: ans, wrong: [],
+      html: html + `<p>Sales shift toward Product ${to} while total dollar sales stay the same. What happens to the overall break-even point?</p>`,
+      hint: 'Compare the two CM ratios, not the two contribution margins.',
+      work: `${ratios}\nProduct ${to} has the ${to === low ? 'lower' : 'higher'} CM ratio, so the overall ratio ${to === low ? 'falls' : 'rises'} and break-even will ${ans.toLowerCase()}.`}; }
+    return {kind: 'money', answer: be, html: html + '<p>At this sales mix, what is the overall break-even point in dollar sales?</p>',
+      hint: 'Add both contribution margins and divide by total sales.',
+      work: `Total CM: ${money(cA)} + ${money(cB)} = ${money(cA + cB)}\nOverall ratio: ${money(cA + cB)} ÷ ${money(T)} = ${pct(r)}\nBreak-even: ${money(fixed)} ÷ ${pct(r)} = ${money(be)}`,
+      wrong: [[fixed / ((a + b) / 40), 'You averaged the two ratios equally. Weight them by sales: total CM ÷ total sales.'], [fixed / (1 - r), 'You used the variable expense ratio. Use the CM ratio.'], [fixed * r, 'You multiplied by the ratio. Divide by it.']]};
+  }}
+};
+if (typeof module !== 'undefined') module.exports = {CVP, TYPES, parseAnswer, matches, company};
+</script><script>
+const $=i=>document.getElementById(i),C={price:['Price per unit',10,100,50,1],vari:['Variable expense per unit',5,95,30,1],fixed:['Fixed expenses',5000,60000,20000,1000],units:['Units sold',0,3000,1500,50]};
+for(const k in C){const[l,a,b,v,s]=C[k];$('sl').insertAdjacentHTML('beforeend',`<label class="sl">${l} <b id="${k}v"></b><input type="range" id="${k}" min="${a}" max="${b}" value="${v}" step="${s}"></label>`);$(k).oninput=draw}
+const val=k=>+$(k).value;
+function draw(){const p=val('price'),v=val('vari'),f=val('fixed'),u=val('units');for(const k in C)$(k+'v').textContent=k==='units'?u.toLocaleString():money(val(k));
+const s=p*u,ve=v*u,cm=s-ve,can=p>v,be=can?f/(p-v):null,mx=3000,my=Math.max(p*mx,f+v*mx),X=n=>70+n/mx*550,Y=n=>320-n/my*300;
+const line=(a,b,c)=>`<line x1="${X(0)}" y1="${Y(a)}" x2="${X(mx)}" y2="${Y(b)}" stroke="${c}" stroke-width="3"/>`;
+let g='';for(let i=0;i<=4;i++){const y=my*i/4;g+=`<line x1="70" x2="620" y1="${Y(y)}" y2="${Y(y)}" stroke="#dde6df"/><text x="64" y="${Y(y)+4}" text-anchor="end" font-size="12">$${Math.round(y/1000)}k</text>`}
+for(let i=0;i<=3;i++)g+=`<text x="${X(i*1000)}" y="338" text-anchor="middle" font-size="12">${i},000</text>`.replace('0,000','0');
+g+=`<text x="345" y="356" text-anchor="middle" font-size="12">Units</text>`+line(0,p*mx,'#17663f')+line(f,f+v*mx,'#a3291f')+`<line x1="${X(u)}" x2="${X(u)}" y1="20" y2="320" stroke="#55655b" stroke-dasharray="4 4"/><text x="85" y="34" font-size="13" fill="#17663f" font-weight="700">Sales</text><text x="85" y="52" font-size="13" fill="#a3291f" font-weight="700">Total expenses</text><text x="85" y="70" font-size="13" fill="#55655b">Dashed: units sold</text>`;
+if(can&&be<=mx)g+=`<circle cx="${X(be)}" cy="${Y(be*p)}" r="7" fill="#fff" stroke="#17261e" stroke-width="3"/>`;$('svg').innerHTML=g;
+$('be').textContent=can?`Break-even: ${money(f)} ÷ ${money(p-v)} per unit = ${be.toLocaleString('en-US',{maximumFractionDigits:1})} units, or ${money(f/((p-v)/p))} in sales. CM ratio: ${pct((p-v)/p)}.`+(be>mx?' That is past the right edge of the chart.':''):'Each unit adds no contribution margin, so there is no break-even point.';
+$('is').innerHTML='<table>'+[['Sales',s],['Variable expenses',ve],['Contribution margin',cm],['Fixed expenses',f],['Net operating income',cm-f]].map((r,i)=>`<tr class="${i==2||i==4?'total':''}"><td>${r[0]}</td><td>${money(r[1])}</td></tr>`).join('')+'</table>'}
+const Q=[['price',10,'Price rises by $10','Down','Each unit contributes more, so fewer units cover fixed expenses.'],['vari',5,'Variable expense per unit rises by $5','Up','Each unit contributes less, so more units are needed.'],['fixed',5000,'Fixed expenses rise by $5,000','Up','There is more to cover with the same contribution per unit.'],['units',500,'Units sold rise by 500','No change','Break-even depends on price, variable expense and fixed expenses, not on how many you sell. Profit changes instead.'],['fixed',-5000,'Fixed expenses fall by $5,000','Down','There is less to cover.']];
+let q,qi=-1;function ask(){let n;do n=int(0,Q.length-1);while(n===qi);qi=n;q=Q[n];for(const k in C)$(k).value=C[k][3];draw();$('pq').textContent=q[2]+'. What happens to the break-even point in units?';$('pm').innerHTML='';[...$('pb').children].forEach(b=>b.disabled=false)}
+$('pb').onclick=e=>{if(e.target.tagName!=='BUTTON')return;const ok=e.target.textContent===q[3];$(q[0]).value=val(q[0])+q[1];draw();$('pm').innerHTML=`<div class="msg ${ok?'ok':'no'}">${ok?'Correct. ':'The answer is: '+q[3]+'. '}${q[4]} The chart now shows the change.</div>`;[...$('pb').children].forEach(b=>b.disabled=true)};
+$('pn').onclick=ask;
+function mix(){const w=$('mix').value/100,r=.6*w+.3*(1-w);$('mv').textContent=pct(w);$('mo').textContent=`Overall CM ratio: ${pct(r)}. Break-even: $36,000 ÷ ${pct(r)} = ${money(36000/r)}. Net operating income at $100,000 of sales: ${money(100000*r-36000)}.`}
+$('mix').oninput=mix;mix();ask();
+</script></body></html>

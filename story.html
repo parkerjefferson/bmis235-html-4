@@ -32,7 +32,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
 svg{width:100%;height:auto;display:block}
 </style></head><body>
 <header><a href="index.html">Home</a><a href="practice.html">Practice drill</a><a href="chart.html">Break-even chart</a><b>Coffee cart story</b></header>
-<main><h1>The coffee cart</h1><p>You run a campus coffee cart. Each month brings a decision, and the numbers decide it.</p><section><p class="mute" id="n"></p><h2 id="t"></h2><p id="b"></p><div class="row"><button id="r" type="button">Read aloud</button></div><div id="f" class="row"></div><div id="m" aria-live="polite"></div><button id="x" class="main" hidden>Continue</button></section></main>
+<main><h1>The coffee cart</h1><p>You run a campus coffee cart. Each month brings a decision, and the numbers decide it.</p><section><p class="mute" id="n"></p><h2 id="t"></h2><p id="b"></p><div class="row"><button id="r" type="button">Read aloud</button><span id="vw" hidden><label for="vs">Voice</label> <select id="vs"></select></span></div><div id="f" class="row"></div><div id="m" aria-live="polite"></div><button id="x" class="main" hidden>Continue</button></section></main>
 <script>
 // Shared accounting math and problem generator.
 const CVP = {
@@ -130,9 +130,18 @@ let i=0,first=0,miss,reading=null;
 // Read aloud uses the browser's built-in voice.
 const canSpeak='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 $('r').hidden=!canSpeak;
+// Female voices only, smoothest first. Which ones exist depends on the browser and computer.
+const LADIES=/\b(Samantha|Ava|Zoe|Allison|Susan|Joelle|Noelle|Nicky|Karen|Moira|Tessa|Serena|Kate|Fiona|Victoria|Aria|Jenny|Michelle|Emma|Sonia|Libby|Natasha|Clara|Zira|Hazel)\b|Google US English|Google UK English Female/;
+const smooth=v=>(/Premium|Natural/i.test(v.name)?100:/Enhanced/i.test(v.name)?60:/Google/.test(v.name)?40:0)+(/^en[-_]US/i.test(v.lang)?10:0)+(/Samantha/.test(v.name)?5:0);
+let voices=[];
+function loadVoices(){voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&LADIES.test(v.name)).sort((a,b)=>smooth(b)-smooth(a));
+let want='';try{want=localStorage.getItem('voice')||''}catch(e){}
+$('vs').innerHTML='';voices.forEach(v=>$('vs').add(new Option(v.name+' ('+v.lang+')',v.voiceURI)));if(voices.some(v=>v.voiceURI===want))$('vs').value=want;$('vw').hidden=!voices.length}
+if(canSpeak){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+$('vs').onchange=()=>{try{localStorage.setItem('voice',$('vs').value)}catch(e){}stopReading();$('r').click()};
 function stopReading(){reading=null;if(canSpeak)speechSynthesis.cancel();$('r').textContent='Read aloud'}
 function spoken(){return [$('t').textContent,$('b').textContent,...[...$('f').querySelectorAll('[data-c]')].map(x=>x.textContent),$('m').textContent].filter(Boolean).join('. ').replace(/\bCM\b/g,'contribution margin').replace(/−/g,' minus ').replace(/÷/g,' divided by ').replace(/×/g,' times ').replace(/=/g,' equals ').replace(/([?.!])\./g,'$1')}
-$('r').onclick=()=>{if(reading)return stopReading();const u=new SpeechSynthesisUtterance(spoken());u.lang='en-US';u.rate=.95;u.onend=u.onerror=()=>{if(reading===u)stopReading()};reading=u;$('r').textContent='Stop reading';speechSynthesis.cancel();speechSynthesis.speak(u)};
+$('r').onclick=()=>{if(reading)return stopReading();const u=new SpeechSynthesisUtterance(spoken());const v=voices.find(x=>x.voiceURI===$('vs').value);u.lang=v?v.lang:'en-US';if(v)u.voice=v;u.rate=.92;u.pitch=1;u.onend=u.onerror=()=>{if(reading===u)stopReading()};reading=u;$('r').textContent='Stop reading';speechSynthesis.cancel();speechSynthesis.speak(u)};
 addEventListener('pagehide',stopReading);
 function say(t,ok){$('m').innerHTML=`<div class="msg ${ok?'ok':'no'}"></div>`;$('m').firstChild.textContent=t}
 function show(){stopReading();miss=false;$('x').hidden=true;$('m').innerHTML='';if(i===SC.length){$('n').textContent='';$('t').textContent='End of the story';$('b').textContent=`You got ${first} of ${SC.length} on the first try.`;$('f').innerHTML='';$('x').textContent='Play again';$('x').hidden=false;return}

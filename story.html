@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coffee cart story</title><style>
-:root{--paper:#f5f8f3;--card:#fff;--ink:#17261e;--mute:#55655b;--line:#c9d6cc;--green:#17663f;--soft:#e0efe5;--red:#a3291f;--redsoft:#fbe6e3;--todo:#fff3c4}
+:root{--paper:#eef4fb;--card:#fff;--ink:#14233b;--mute:#4d5f7a;--line:#c6d4e6;--green:#1d4e89;--soft:#dff1ee;--red:#b23a2e;--redsoft:#fdebe7;--todo:#fff3c4}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main,header,footer{max-width:960px;margin:0 auto;padding:24px 16px}
@@ -20,7 +20,7 @@ button,select,input[type=text]{font:inherit;padding:9px 14px;border-radius:6px;b
 button{cursor:pointer;color:var(--green);font-weight:600}
 button.main{background:var(--green);color:#fff}
 button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+:focus-visible{outline:3px solid #f2a541;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
 .msg{padding:12px;border-radius:6px;margin:12px 0;white-space:pre-line}
 .ok{background:var(--soft);border-left:5px solid var(--green)}
@@ -30,9 +30,21 @@ label.sl{display:block;margin:0 0 14px}
 label.sl b{float:right;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--green)}
 svg{width:100%;height:auto;display:block}
+body{border-top:6px solid #f2a541}
+header{background:#14233b;max-width:none;padding:14px max(16px,calc(50% - 464px))}
+header a{color:#fff}header b{color:#ffc868}
+section,.card{border-top:4px solid #1b8a8f}
+h1,h2,h3{display:flex;align-items:center;gap:12px;color:#14233b}
+.ic{flex:none;width:34px;height:34px;padding:6px;border-radius:9px;background:#1d4e89;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1 .ic{width:46px;height:46px;padding:8px;background:#f2a541;stroke:#14233b}
+h3 .ic{background:#1b8a8f;width:32px;height:32px}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.ok{border-left-color:#15806d}
+@media(max-width:420px){section,.card{padding:16px 12px}td,th{padding:5px 4px}h1{font-size:1.7rem}}
+#q{overflow-x:auto}
 </style></head><body>
 <header><a href="index.html">Home</a><a href="practice.html">Practice drill</a><a href="chart.html">Break-even chart</a><b>Coffee cart story</b></header>
-<main><h1>The coffee cart</h1><p>You run a campus coffee cart. Each month brings a decision, and the numbers decide it.</p><section><p class="mute" id="n"></p><h2 id="t"></h2><p id="b"></p><div class="row"><button id="r" type="button">Read aloud</button><span id="vw" hidden><label for="vs">Voice</label> <select id="vs"></select></span></div><div id="f" class="row"></div><div id="m" aria-live="polite"></div><button id="x" class="main" hidden>Continue</button></section></main>
+<main><h1><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3"/></svg>The coffee cart</h1><p>You run a campus coffee cart. Each month brings a decision, and the numbers decide it.</p><section><p class="mute" id="n"></p><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/></svg><span id="t"></span></h2><p id="b"></p><div class="row"><button id="r" type="button">Read aloud</button><span id="vw" hidden><label for="vs">Voice</label> <select id="vs"></select></span></div><div id="f" class="row"></div><div id="m" aria-live="polite"></div><button id="x" class="main" hidden>Continue</button></section></main>
 <script>
 // Shared accounting math and problem generator.
 const CVP = {

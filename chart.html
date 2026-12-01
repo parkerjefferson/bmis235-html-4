@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Break-even chart</title><style>
-:root{--paper:#f5f8f3;--card:#fff;--ink:#17261e;--mute:#55655b;--line:#c9d6cc;--green:#17663f;--soft:#e0efe5;--red:#a3291f;--redsoft:#fbe6e3;--todo:#fff3c4}
+:root{--paper:#eef4fb;--card:#fff;--ink:#14233b;--mute:#4d5f7a;--line:#c6d4e6;--green:#1d4e89;--soft:#dff1ee;--red:#b23a2e;--redsoft:#fdebe7;--todo:#fff3c4}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main,header,footer{max-width:960px;margin:0 auto;padding:24px 16px}
@@ -20,7 +20,7 @@ button,select,input[type=text]{font:inherit;padding:9px 14px;border-radius:6px;b
 button{cursor:pointer;color:var(--green);font-weight:600}
 button.main{background:var(--green);color:#fff}
 button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+:focus-visible{outline:3px solid #f2a541;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
 .msg{padding:12px;border-radius:6px;margin:12px 0;white-space:pre-line}
 .ok{background:var(--soft);border-left:5px solid var(--green)}
@@ -30,13 +30,25 @@ label.sl{display:block;margin:0 0 14px}
 label.sl b{float:right;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--green)}
 svg{width:100%;height:auto;display:block}
+body{border-top:6px solid #f2a541}
+header{background:#14233b;max-width:none;padding:14px max(16px,calc(50% - 464px))}
+header a{color:#fff}header b{color:#ffc868}
+section,.card{border-top:4px solid #1b8a8f}
+h1,h2,h3{display:flex;align-items:center;gap:12px;color:#14233b}
+.ic{flex:none;width:34px;height:34px;padding:6px;border-radius:9px;background:#1d4e89;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1 .ic{width:46px;height:46px;padding:8px;background:#f2a541;stroke:#14233b}
+h3 .ic{background:#1b8a8f;width:32px;height:32px}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.ok{border-left-color:#15806d}
+@media(max-width:420px){section,.card{padding:16px 12px}td,th{padding:5px 4px}h1{font-size:1.7rem}}
+#q{overflow-x:auto}
 </style></head><body>
 <header><a href="index.html">Home</a><a href="practice.html">Practice drill</a><b>Break-even chart</b><a href="story.html">Coffee cart story</a></header>
-<main><h1>Break-even chart</h1><p>Predict first, then move a slider and see whether you were right.</p>
-<section><h2>Predict</h2><p id="pq"></p><div class="row" id="pb"><button>Up</button><button>Down</button><button>No change</button></div><div id="pm" aria-live="polite"></div><button id="pn">New prediction</button></section>
+<main><h1><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 16l10-9M7 12l10 2"/></svg>Break-even chart</h1><p>Predict first, then move a slider and see whether you were right.</p>
+<section><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg>Predict</h2><p id="pq"></p><div class="row" id="pb"><button>Up</button><button>Down</button><button>No change</button></div><div id="pm" aria-live="polite"></div><button id="pn">New prediction</button></section>
 <section><svg id="svg" viewBox="0 0 640 360" role="img" aria-label="Sales and total expense lines crossing at break-even"></svg><p id="be" aria-live="polite"></p></section>
-<div class="grid"><section id="sl"><h2>Change the numbers</h2></section><section><h2>Income statement</h2><div id="is"></div></section></div>
-<section><h2>Sales mix</h2><p>Product A keeps 60% of each sales dollar; Product B keeps 30%. Total sales are $100,000 and fixed expenses are $36,000.</p><label class="sl">Share of sales from Product A <b id="mv"></b><input id="mix" type="range" min="0" max="100" step="5" value="50"></label><p id="mo"></p></section></main>
+<div class="grid"><section id="sl"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Change the numbers</h2></section><section><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Income statement</h2><div id="is"></div></section></div>
+<section><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Sales mix</h2><p>Product A keeps 60% of each sales dollar; Product B keeps 30%. Total sales are $100,000 and fixed expenses are $36,000.</p><label class="sl">Share of sales from Product A <b id="mv"></b><input id="mix" type="range" min="0" max="100" step="5" value="50"></label><p id="mo"></p></section></main>
 <script>
 // Shared accounting math and problem generator.
 const CVP = {
@@ -127,10 +139,10 @@ const val=k=>+$(k).value;
 function draw(){const p=val('price'),v=val('vari'),f=val('fixed'),u=val('units');for(const k in C)$(k+'v').textContent=k==='units'?u.toLocaleString():money(val(k));
 const s=p*u,ve=v*u,cm=s-ve,can=p>v,be=can?f/(p-v):null,mx=3000,my=Math.max(p*mx,f+v*mx),X=n=>70+n/mx*550,Y=n=>320-n/my*300;
 const line=(a,b,c)=>`<line x1="${X(0)}" y1="${Y(a)}" x2="${X(mx)}" y2="${Y(b)}" stroke="${c}" stroke-width="3"/>`;
-let g='';for(let i=0;i<=4;i++){const y=my*i/4;g+=`<line x1="70" x2="620" y1="${Y(y)}" y2="${Y(y)}" stroke="#dde6df"/><text x="64" y="${Y(y)+4}" text-anchor="end" font-size="12">$${Math.round(y/1000)}k</text>`}
+let g='';for(let i=0;i<=4;i++){const y=my*i/4;g+=`<line x1="70" x2="620" y1="${Y(y)}" y2="${Y(y)}" stroke="#dbe5f1"/><text x="64" y="${Y(y)+4}" text-anchor="end" font-size="12">$${Math.round(y/1000)}k</text>`}
 for(let i=0;i<=3;i++)g+=`<text x="${X(i*1000)}" y="338" text-anchor="middle" font-size="12">${i},000</text>`.replace('0,000','0');
-g+=`<text x="345" y="356" text-anchor="middle" font-size="12">Units</text>`+line(0,p*mx,'#17663f')+line(f,f+v*mx,'#a3291f')+`<line x1="${X(u)}" x2="${X(u)}" y1="20" y2="320" stroke="#55655b" stroke-dasharray="4 4"/><text x="85" y="34" font-size="13" fill="#17663f" font-weight="700">Sales</text><text x="85" y="52" font-size="13" fill="#a3291f" font-weight="700">Total expenses</text><text x="85" y="70" font-size="13" fill="#55655b">Dashed: units sold</text>`;
-if(can&&be<=mx)g+=`<circle cx="${X(be)}" cy="${Y(be*p)}" r="7" fill="#fff" stroke="#17261e" stroke-width="3"/>`;$('svg').innerHTML=g;
+g+=`<text x="345" y="356" text-anchor="middle" font-size="12">Units</text>`+line(0,p*mx,'#1d4e89')+line(f,f+v*mx,'#b23a2e')+`<line x1="${X(u)}" x2="${X(u)}" y1="20" y2="320" stroke="#4d5f7a" stroke-dasharray="4 4"/><text x="85" y="34" font-size="13" fill="#1d4e89" font-weight="700">Sales</text><text x="85" y="52" font-size="13" fill="#b23a2e" font-weight="700">Total expenses</text><text x="85" y="70" font-size="13" fill="#4d5f7a">Dashed: units sold</text>`;
+if(can&&be<=mx)g+=`<circle cx="${X(be)}" cy="${Y(be*p)}" r="7" fill="#fff" stroke="#14233b" stroke-width="3"/>`;$('svg').innerHTML=g;
 $('be').textContent=can?`Break-even: ${money(f)} ÷ ${money(p-v)} per unit = ${be.toLocaleString('en-US',{maximumFractionDigits:1})} units, or ${money(f/((p-v)/p))} in sales. CM ratio: ${pct((p-v)/p)}.`+(be>mx?' That is past the right edge of the chart.':''):'Each unit adds no contribution margin, so there is no break-even point.';
 $('is').innerHTML='<table>'+[['Sales',s],['Variable expenses',ve],['Contribution margin',cm],['Fixed expenses',f],['Net operating income',cm-f]].map((r,i)=>`<tr class="${i==2||i==4?'total':''}"><td>${r[0]}</td><td>${money(r[1])}</td></tr>`).join('')+'</table>'}
 const Q=[['price',10,'Price rises by $10','Down','Each unit contributes more, so fewer units cover fixed expenses.'],['vari',5,'Variable expense per unit rises by $5','Up','Each unit contributes less, so more units are needed.'],['fixed',5000,'Fixed expenses rise by $5,000','Up','There is more to cover with the same contribution per unit.'],['units',500,'Units sold rise by 500','No change','Break-even depends on price, variable expense and fixed expenses, not on how many you sell. Profit changes instead.'],['fixed',-5000,'Fixed expenses fall by $5,000','Down','There is less to cover.']];

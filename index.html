@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Break-even study tools</title><style>
-:root{--paper:#f5f8f3;--card:#fff;--ink:#17261e;--mute:#55655b;--line:#c9d6cc;--green:#17663f;--soft:#e0efe5;--red:#a3291f;--redsoft:#fbe6e3;--todo:#fff3c4}
+:root{--paper:#eef4fb;--card:#fff;--ink:#14233b;--mute:#4d5f7a;--line:#c6d4e6;--green:#1d4e89;--soft:#dff1ee;--red:#b23a2e;--redsoft:#fdebe7;--todo:#fff3c4}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main,header,footer{max-width:960px;margin:0 auto;padding:24px 16px}
@@ -20,7 +20,7 @@ button,select,input[type=text]{font:inherit;padding:9px 14px;border-radius:6px;b
 button{cursor:pointer;color:var(--green);font-weight:600}
 button.main{background:var(--green);color:#fff}
 button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+:focus-visible{outline:3px solid #f2a541;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
 .msg{padding:12px;border-radius:6px;margin:12px 0;white-space:pre-line}
 .ok{background:var(--soft);border-left:5px solid var(--green)}
@@ -30,18 +30,30 @@ label.sl{display:block;margin:0 0 14px}
 label.sl b{float:right;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--green)}
 svg{width:100%;height:auto;display:block}
+body{border-top:6px solid #f2a541}
+header{background:#14233b;max-width:none;padding:14px max(16px,calc(50% - 464px))}
+header a{color:#fff}header b{color:#ffc868}
+section,.card{border-top:4px solid #1b8a8f}
+h1,h2,h3{display:flex;align-items:center;gap:12px;color:#14233b}
+.ic{flex:none;width:34px;height:34px;padding:6px;border-radius:9px;background:#1d4e89;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1 .ic{width:46px;height:46px;padding:8px;background:#f2a541;stroke:#14233b}
+h3 .ic{background:#1b8a8f;width:32px;height:32px}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.ok{border-left-color:#15806d}
+@media(max-width:420px){section,.card{padding:16px 12px}td,th{padding:5px 4px}h1{font-size:1.7rem}}
+#q{overflow-x:auto}
 </style></head><body><main>
-<section><h1>The problem</h1><dl>
+<section><h1><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8M12 16.8v.2"/></svg>The problem</h1><dl>
 <dt>The problem:</dt><dd>getting the right setup to find Contribution Margin</dd>
 <dt>How I know it's real:</dt><dd>My only exam with Contribution Margin on it was one I struggled with. Got a 50%.</dd>
 <dt>What "fixed" looks like:</dt><dd>80% or better on the practice problems before next exam.</dd></dl></section>
-<h2>My tools</h2><div class="grid">
-<div class="card"><h3><a href="practice.html">Practice drill</a></h3><p>Why it should help: I will get more mental reps doing these problems.</p></div>
-<div class="card"><h3><a href="chart.html">Break-even chart</a></h3><p>Why it should help: I get to see and get a feel for what it should look like.</p></div>
-<div class="card"><h3><a href="story.html">Coffee cart story</a></h3><p>Why it should help: Hearing a story gives me a different point of view to see it from.</p></div></div>
-<section><h2>Did it work?</h2><dl>
+<h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.5-8.5M4 4l5 5M4 4l1 4 3 1"/></svg>My tools</h2><div class="grid">
+<div class="card"><h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg><a href="practice.html">Practice drill</a></h3><p>Why it should help: I will get more mental reps doing these problems.</p></div>
+<div class="card"><h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 16l10-9M7 12l10 2"/></svg><a href="chart.html">Break-even chart</a></h3><p>Why it should help: I get to see and get a feel for what it should look like.</p></div>
+<div class="card"><h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3"/></svg><a href="story.html">Coffee cart story</a></h3><p>Why it should help: Hearing a story gives me a different point of view to see it from.</p></div></div>
+<section><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Did it work?</h2><dl>
 <dt>How I used it:</dt><dd>as a study tool and for extra practice. i used all 3 tools</dd>
 <dt>Did it fix the problem? How do I know:</dt><dd>after about 5 tries i got my score to 80%. i did 20 cm problems and got 16 right</dd>
-<dt>Tested by, and what I changed:</dt><dd>Parker, I changed the voice to make it softer</dd>
+<dt>Tested by, and what I changed:</dt><dd>Alonzo, he said to make the site a better color scheme. also said make icons for each heading</dd>
 <dt>What I decided vs what AI built:</dt><dd>I chose the topic, the learning styles, read-aloud and the voice change, and wrote the problem lines and reasons. AI built the tools, wrote the practice problems and story, and tested the math.</dd></dl></section>
 </main></body></html>
